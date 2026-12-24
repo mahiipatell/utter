@@ -64,15 +64,25 @@ def look_up(word):
 
 
 def ask(prompt, schema):
-    body = {'model': MODEL, 'prompt': prompt, 'format': schema, 'stream': False, 'think': False, 'options': {'temperature': 0.3, 'num_ctx': 4096, 'num_predict': 500}}
-    if 'gemma3' in MODEL:
-        del body['think']
-    req = urllib.request.Request('http://localhost:11434/api/generate', json.dumps(body).encode(), {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=900) as r:
-        try:
-            return json.loads(json.load(r)['response'])
-        except json.JSONDecodeError:
-            return {}
+    """Asks the model on this machine and returns its JSON answer."""
+    body = {'model': MODEL, 'stream': False, 'options': {'temperature': 0.3, 'num_ctx': 6144, 'num_predict': 500}, 'messages': [{'role': 'user', 'content': prompt}]}
+    if 'gpt-oss' in MODEL:  # thinks first, then answers
+        body.update(think='low')
+        body['options']['num_predict'] = 2500
+        body['messages'][0]['content'] += '\n\nReply with only one JSON object with these fields: ' + json.dumps(schema['properties'])
+    else:
+        body['format'] = schema
+        if 'qwen3' in MODEL or 'gemma4' in MODEL:
+            body['think'] = False
+    req = urllib.request.Request('http://localhost:11434/api/chat', json.dumps(body).encode(), {'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=900) as r:
+            text = json.load(r)['message']['content']
+        answer = json.loads(text[text.index('{'):text.rindex('}') + 1])
+        return answer if isinstance(answer, dict) else {}
+    except (ValueError, KeyError) as e:
+        print('no answer:', repr(e)[:200], flush=True)
+        return {}
 
 
 def obj(**fields):
@@ -88,7 +98,7 @@ WANT = {
 
 def shortlist(section, words):
     lines = '\n'.join(f'- {w}: {i["meanings"][0]}' for w, i in words.items())
-    picked = ask(f'We run a vocabulary app. From this list choose only the words that are {WANT[section]} Be picky: choose none if none fit.\n\n{lines}', obj(chosen={'type': 'array', 'items': TEXT}))
+    picked = ask(f'We run a vocabulary app. From this list choose only the words that are {WANT[section]} Be very picky. Most lists hold only two or three good ones, and choosing none is fine.\n\n{lines}', obj(chosen={'type': 'array', 'items': TEXT}))
     return [w for w in dict.fromkeys(picked.get('chosen', [])) if w in words]
 
 
@@ -138,10 +148,10 @@ def agrees(section, word, info, c):
     """A second look: the model marks the card like a strict teacher."""
     claim = f'Word: {word}\nDictionary: {info["meanings"][0]}\nOur meaning: {c["meaning"]}\nOur example: {c["example"]}\n'
     if section == 'everyday':
-        claim += f'We say it can replace: "{c["instead_of"]}"\nThe example with the basic phrase: {re.sub(word, c["instead_of"], c["example"], flags=re.I)}\n'
+        claim += f'We say it can replace: "{c["instead_of"]}"\nThe same example with the basic phrase: {re.sub(word, c["instead_of"], c["example"], flags=re.I)}\n'
     a = ask('You are a strict English teacher checking a card before students see it.\n' + claim
             + 'Answer true or false. meaning_correct: our meaning matches the dictionary. example_natural: the example is natural, correct English and uses the word with that meaning.'
-            + (' swap_works: the basic phrase means nearly the same, and the example is still correct and natural with it.' if section == 'everyday' else ''),
+            + (' swap_works: a native speaker really says the basic phrase, it means nearly the same, and the example is still correct English and natural with it.' if section == 'everyday' else ''),
             obj(meaning_correct=YES, example_natural=YES, **({'swap_works': YES} if section == 'everyday' else {})))
     return bool(a) and all(a.values())
 
