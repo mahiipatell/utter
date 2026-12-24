@@ -155,6 +155,11 @@ def problem(section, word, c, phrases):
 
 def agrees(section, word, info, c):
     """A second look: the model marks the card like a strict teacher."""
+    if section == 'everyday':  # read the swapped sentence alone first, without knowing where it came from
+        swapped = re.sub(word, c['instead_of'], c['example'], flags=re.I)
+        blind = ask(f'Would a native English speaker say this sentence exactly as it is? Check the grammar strictly.\n\n"{swapped}"\n\nAnswer correct_grammar and sounds_natural, true or false.', obj(correct_grammar=YES, sounds_natural=YES))
+        if not blind or not all(blind.values()):
+            return False
     claim = f'Word: {word}\nDictionary: {info["meanings"][0]}\nOur meaning: {c["meaning"]}\nOur example: {c["example"]}\n'
     if section == 'everyday':
         claim += f'We say it can replace: "{c["instead_of"]}"\nThe same example with the basic phrase: {re.sub(word, c["instead_of"], c["example"], flags=re.I)}\n'
