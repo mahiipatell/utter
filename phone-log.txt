@@ -1,0 +1,56 @@
+12-24 20:03:39.163   519   549 I ActivityManager: Start proc 2751:com.google.android.webview:webview_service/u0a134 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-24 20:03:39.570   519   549 I ActivityManager: Start proc 2802:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {work.mahipatel.utter/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 20:03:39.579   519   549 I ActivityManager: Start proc 2835:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-24 20:03:39.626   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:39.626   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:39.626   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:39.631  2595  2778 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-24 20:03:39.700  2595  2843 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/work.mahipatel.utter/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-24 20:03:39.702  2595  2843 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-24 20:03:39.702  2595  2849 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/work.mahipatel.utter/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-24 20:03:39.702  2595  2849 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-24 20:03:39.984  2595  2595 D Capacitor: Starting BridgeActivity
+12-24 20:03:40.115  2802  2802 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-24 20:03:40.172   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:40.172   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:40.172   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:40.285   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:40.285   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:40.285   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:40.313   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:40.313   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:40.313   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:40.530   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:40.530   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:40.530   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:40.681   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:40.681   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:40.681   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:41.139   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderSearch} won't be persisted.
+12-24 20:03:41.139   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.quickactionsearchwidget.QuickActionSearchWidgetProvider$QuickActionSearchWidgetProviderDino} won't be persisted.
+12-24 20:03:41.139   519   547 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.android.chrome/org.chromium.chrome.browser.searchwidget.SearchWidgetProvider} won't be persisted.
+12-24 20:03:42.949   519   549 I ActivityManager: Start proc 3243:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-24 20:03:43.042  1953  2193 E chromium: [ERROR:icu_util.cc(240)] Invalid file descriptor to ICU data received.
+12-24 20:03:45.258  3243  3437 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+12-24 20:03:51.264  3352  3352 F DEBUG   :       #10 pc 000000000026df8a  /data/app/~~Gy_WQOX6gNJKZIBkWAKhEw==/com.google.android.webview-GGy2bZ6HXT2sa11wCCcUBg==/WebViewGoogle.apk (com.android.webview.chromium.WebViewChromiumFactoryProvider.getCookieManager+26)
+12-24 20:03:56.797  4471  4471 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 20:03:56.807  4471  4471 I AndroidRuntime: Using default boot image
+12-24 20:03:56.807  4471  4471 I AndroidRuntime: Leaving lock profiling enabled
+12-24 20:03:56.934  4471  4471 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 20:03:57.041  4471  4471 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 20:03:58.432  4471  4471 D AndroidRuntime: Shutting down VM
+12-24 20:04:04.540  4851  4851 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 20:04:04.551  4851  4851 I AndroidRuntime: Using default boot image
+12-24 20:04:04.551  4851  4851 I AndroidRuntime: Leaving lock profiling enabled
+12-24 20:04:04.694  4851  4851 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 20:04:04.813  4851  4851 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 20:04:05.909  4851  4851 D AndroidRuntime: Shutting down VM
+12-24 20:04:07.201   519  1934 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/2595 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@5c1ce2borg.chromium.content.browser.AudioFocusDelegate@981288 callingPack=work.mahipatel.utter req=3 flags=0x0 sdk=37
+12-24 20:04:08.178   519  1899 I MediaFocusControl: abandonAudioFocus() from uid/pid 10192/2595 clientId=android.media.AudioManager@5c1ce2borg.chromium.content.browser.AudioFocusDelegate@981288
+12-25 08:59:50.731  4550  5264 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@f7258d7
+12-25 09:00:18.796  6061  6061 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 09:00:18.824  6061  6061 I AndroidRuntime: Using default boot image
+12-25 09:00:18.824  6061  6061 I AndroidRuntime: Leaving lock profiling enabled
+12-25 09:00:18.977  6061  6061 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-25 09:00:19.071  6061  6061 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 09:00:20.260  6061  6061 D AndroidRuntime: Shutting down VM
