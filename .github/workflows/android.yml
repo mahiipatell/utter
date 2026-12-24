@@ -25,6 +25,7 @@ jobs:
           arch: x86_64
           script: bash scripts/try-apk.sh
       - name: Publish the APK
+        if: ${{ !contains(github.ref_name, 'test') }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release create "$GITHUB_REF_NAME" utter.apk --title "Utter ${GITHUB_REF_NAME#v}" --notes "Download utter.apk on your Android phone and open it to install."
       - if: always()
