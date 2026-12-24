@@ -17,8 +17,11 @@ jobs:
       - name: Start the AI model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          for i in $(seq 30); do ollama list && break; sleep 2; done
-          for i in 1 2 3; do ollama pull gemma4:e4b 2>&1 | tail -c 200 && ollama show gemma4:e4b > /dev/null && break; sleep 10; done
+          sleep 3
+          ollama list || (nohup ollama serve > /tmp/ollama.log 2>&1 &)
+          for i in $(seq 30); do ollama list > /dev/null 2>&1 && break; sleep 2; done
+          for i in 1 2 3; do ollama pull gemma4:e4b > /dev/null 2>&1 && break; sleep 10; done
+          ollama show gemma4:e4b > /dev/null
       - run: python scripts/find-words.py
         env:
           EACH: ${{ github.event_name == 'push' && '6' || '20' }}
