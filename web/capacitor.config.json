@@ -1,0 +1,7 @@
+{
+  "appId": "work.mahipatel.utter",
+  "appName": "Utter",
+  "webDir": "dist",
+  "backgroundColor": "#F2F2F2",
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_utter", "iconColor": "#2B3FF2" } }
+}

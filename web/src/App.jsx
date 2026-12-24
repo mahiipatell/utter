@@ -1,0 +1,258 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import WordArt from './WordArt';
+import { APK } from './lib/config';
+import { clock, installed, keepScheduled, native, needsHomeScreen, turnOff, turnOn } from './lib/daily';
+import { prepare, speak } from './lib/speak';
+import { getStore, GOAL, isDue, setStore, toggleSaved, toggleUsed, usedToday, useStore } from './lib/store';
+import { colours, findWord, refreshWords, wordFor, words } from './lib/words';
+
+const Icon = ({ d, size = 20 }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    {d.map((p) => <path key={p} d={p} />)}
+  </svg>
+);
+const SPEAKER = ['M11 5 6 9H3v6h3l5 4z', 'M15.5 9a4 4 0 0 1 0 6', 'M18.5 6a8 8 0 0 1 0 12'];
+const ANDROID = /Android/.test(navigator.userAgent);
+
+// Matches the phone's status bar to the screen behind it.
+function paint(bg, darkText) {
+  document.querySelector('meta[name=theme-color]').content = bg;
+  document.documentElement.style.background = bg;
+  if (native) import('@capacitor/core').then(({ SystemBars }) => SystemBars?.setStyle({ style: darkText ? 'LIGHT' : 'DARK' })).catch(() => {});
+}
+const isLight = (hex) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140; };
+
+export default function App() {
+  const [screen, setScreen] = useState(getStore().welcomed ? 'words' : 'setup');
+  const [section, setSection] = useState('everyday');
+  const [at, setAt] = useState(() => ({ everyday: wordFor('everyday').position, strange: wordFor('strange').position }));
+
+  const openWord = (name) => {
+    const w = findWord(name);
+    if (!w) return;
+    setSection(w.section);
+    setAt((a) => ({ ...a, [w.section]: w.position }));
+    setScreen('words');
+  };
+
+  useEffect(() => {
+    refreshWords();
+    const fromLink = (href) => openWord(new URL(href).searchParams.get('word'));
+    if (location.search) { fromLink(location.href); history.replaceState(null, '', '/'); }
+    const heard = (e) => { if (e.data?.open) fromLink(e.data.open); };
+    navigator.serviceWorker?.addEventListener('message', heard);
+    keepScheduled(openWord).catch(() => {});
+    return () => navigator.serviceWorker?.removeEventListener('message', heard);
+  }, []);
+
+  useEffect(() => {
+    if (!native) return;
+    let handle;
+    import('@capacitor/app').then(async ({ App: Phone }) => {
+      handle = await Phone.addListener('backButton', () => (screen === 'words' ? Phone.exitApp() : setScreen('words')));
+    });
+    return () => handle?.remove();
+  }, [screen]);
+
+  useEffect(() => { if (screen !== 'words') paint('#F2F2F2', true); }, [screen]);
+
+  if (screen === 'setup') return <Setup onDone={(s) => { if (s) setSection(s); setScreen('words'); }} />;
+  if (screen === 'mine') return <MyWords onBack={() => setScreen('words')} onOpen={openWord} onDaily={() => setScreen('setup')} />;
+  return <Deck key={section} section={section} index={at[section]} onIndex={(i) => setAt((a) => ({ ...a, [section]: i }))} onSection={setSection} onMine={() => setScreen('mine')} />;
+}
+
+function Deck({ section, index, onIndex, onSection, onMine }) {
+  const list = words(section);
+  const n = list.length;
+  const prev = useRef(null), cur = useRef(null);
+  const drag = useRef(null), busy = useRef(false), lastWheel = useRef(0);
+  const word = list[index];
+  const around = [list[(index - 1 + n) % n], word, list[(index + 1) % n]];
+
+  useLayoutEffect(() => {
+    for (const el of [prev.current, cur.current]) el.style.transition = 'none';
+    prev.current.style.transform = 'translateY(-100%)';
+    cur.current.style.transform = 'none';
+    busy.current = false;
+    const { bg } = colours(word);
+    paint(bg, isLight(bg));
+    around.forEach((w) => prepare(w.word));
+  }, [index]);
+
+  // The top card slides away to show the next one, or the last one slides back over it.
+  const place = (dy) => {
+    cur.current.style.transform = dy < 0 ? `translateY(${dy}px)` : 'none';
+    prev.current.style.transform = dy > 0 ? `translateY(calc(-100% + ${dy}px))` : 'translateY(-100%)';
+  };
+  const settle = (dir) => {
+    if (busy.current) return;
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
+    for (const el of [prev.current, cur.current]) el.style.transition = `transform ${ms}ms cubic-bezier(.2,.8,.2,1)`;
+    if (!dir) return place(0);
+    busy.current = true;
+    if (dir > 0) cur.current.style.transform = 'translateY(-102%)';
+    else prev.current.style.transform = 'none';
+    setTimeout(() => onIndex((index + dir + n) % n), ms);
+  };
+
+  const down = (e) => {
+    if (busy.current || (e.pointerType === 'mouse' && e.button)) return;
+    drag.current = { y: e.clientY, t: performance.now(), id: e.pointerId, on: false };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dy = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) < 8) return;
+      d.on = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      for (const el of [prev.current, cur.current]) el.style.transition = 'none';
+    }
+    place(dy);
+  };
+  const up = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.on) return;
+    const dy = e.clientY - d.y;
+    const quick = Math.abs(dy) / (performance.now() - d.t) > 0.4 && Math.abs(dy) > 24;
+    settle(e.type === 'pointerup' && (quick || Math.abs(dy) > 110) ? (dy < 0 ? 1 : -1) : 0);
+    // The browser may still fire a click where the swipe ended.
+    const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 50);
+  };
+  const wheel = (e) => {
+    if (Math.abs(e.deltaY) < 20 || performance.now() - lastWheel.current < 650) return;
+    lastWheel.current = performance.now();
+    settle(e.deltaY > 0 ? 1 : -1);
+  };
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); settle(e.key === 'ArrowDown' ? 1 : -1); } };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  });
+
+  const card = (w, i) => <Card word={w} next={list[(w.position + 1) % n]} live={i === 1} onSection={onSection} onMine={onMine} onNext={() => settle(1)} />;
+  return (
+    <main className="deck" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
+      <div className="slot" key={around[2].word}>{card(around[2], 2)}</div>
+      <div className="slot" key={word.word} ref={cur}>{card(word, 1)}</div>
+      <div className="slot" key={around[0].word} ref={prev} style={{ transform: 'translateY(-100%)' }}>{card(around[0], 0)}</div>
+    </main>
+  );
+}
+
+function Card({ word, next, live, onSection, onMine, onNext }) {
+  const entry = useStore().words[word.word];
+  const { bg, ink } = colours(word);
+  const after = colours(next);
+  const used = usedToday(entry);
+  const today = word.word === wordFor(word.section).word;
+  return (
+    <article className="card" inert={!live} style={{ '--bg': bg, '--ink': ink, '--next-bg': after.bg, '--next-ink': after.ink }}>
+      <header>
+        <nav aria-label="Kinds of word">
+          <button aria-pressed={word.section === 'everyday'} onClick={() => onSection('everyday')}>Everyday</button>
+          <button aria-pressed={word.section === 'strange'} onClick={() => onSection('strange')}>Strange</button>
+        </nav>
+        <button className="text" onClick={onMine}>My words</button>
+      </header>
+      <div className="word" aria-live={live ? 'polite' : 'off'}>
+        {today && <p className="today">Today’s word</p>}
+        {word.instead_of && <p className="old"><s>{word.instead_of}</s></p>}
+        <WordArt word={word.word} effect={word.effect} />
+        <button className="say" onClick={() => speak(word.word)} aria-label={`Hear ${word.word}`}><i><Icon d={SPEAKER} /></i>{word.say}</button>
+        <p className="meaning">{word.meaning}</p>
+        <p className="example">“{word.example}”</p>
+        {word.origin && <p className="origin">{word.origin}</p>}
+      </div>
+      <div className="actions">
+        <button className={used ? '' : 'solid'} aria-pressed={used} onClick={() => toggleUsed(word.word)}>{used ? 'Used today' : 'I used it today'}</button>
+        <button aria-pressed={!!entry} onClick={() => toggleSaved(word.word)}>{entry ? 'Saved' : 'Save'}</button>
+      </div>
+      <button className="next" onClick={onNext}><Icon d={['m6 15 6-6 6 6']} />Swipe up for another word</button>
+    </article>
+  );
+}
+
+function Setup({ onDone }) {
+  const { daily, welcomed } = useStore();
+  const [minute, setMinute] = useState(daily?.minute ?? 540);
+  const [section, setKind] = useState(daily?.section ?? 'everyday');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const { time, half } = clock(minute);
+  const step = (d) => setMinute((m) => (m + d + 1440) % 1440);
+  const run = async (job) => {
+    setBusy(true); setProblem('');
+    try { await job(); onDone(section); } catch (e) { setProblem(e.message); setBusy(false); }
+  };
+  const later = () => { setStore({ welcomed: true }); onDone(); };
+  const kinds = [['everyday', 'Everyday', 'Better words for things you already say', '#C8D8E7', '#173A5E'], ['strange', 'Strange', 'Wild words you’ve never heard of', '#2B3FF2', '#FFE94A']];
+  return (
+    <main className="page setup">
+      <h1>When should your word arrive?</h1>
+      <div className="clock">
+        <button onClick={() => step(-30)} aria-label="Earlier"><Icon d={['M5 12h14']} size={24} /></button>
+        <p aria-live="polite">{time}<small>{half}</small></p>
+        <button onClick={() => step(30)} aria-label="Later"><Icon d={['M5 12h14', 'M12 5v14']} size={24} /></button>
+      </div>
+      <h2>Which word should we send?</h2>
+      <div className="kinds">
+        {kinds.map(([id, name, about, bg, ink]) => (
+          <button key={id} aria-pressed={section === id} onClick={() => setKind(id)} style={{ '--bg': bg, '--ink': ink }}><b>{name}</b>{about}</button>
+        ))}
+      </div>
+      <p>You can read both kinds in the app any time.</p>
+      <div className="end">
+        {problem && <p role="alert" className="problem">{problem}</p>}
+        {needsHomeScreen ? (
+          <div className="steps">
+            <b>On iPhone, add Utter to your Home Screen first</b>
+            <ol><li>Tap Share in Safari</li><li>Tap Add to Home Screen</li><li>Open Utter from its new icon</li></ol>
+          </div>
+        ) : (
+          <button className="main" disabled={busy} onClick={() => run(() => turnOn({ minute, section }))}>{busy ? 'One moment…' : daily ? 'Save my daily word' : 'Send me a daily word'}</button>
+        )}
+        {daily && <button className="quiet" disabled={busy} onClick={() => run(turnOff)}>Stop daily words</button>}
+        <button className="quiet" onClick={later}>{welcomed ? 'Back to words' : 'Just let me read'}</button>
+        {ANDROID && !installed && <a className="quiet" href={APK}>Download the Android app</a>}
+      </div>
+    </main>
+  );
+}
+
+function MyWords({ onBack, onOpen, onDaily }) {
+  const { words: mine, daily } = useStore();
+  const all = Object.entries(mine).map(([name, e]) => ({ e, w: findWord(name) })).filter((x) => x.w);
+  const known = all.filter((x) => x.e.uses >= GOAL).sort((a, b) => b.e.uses - a.e.uses);
+  const due = all.filter((x) => x.e.uses < GOAL && isDue(x.e));
+  const later = all.filter((x) => x.e.uses < GOAL && !isDue(x.e));
+  const times = (k) => (k === 0 ? 'Not used yet' : `Used ${k} ${k === 1 ? 'time' : 'times'}`);
+  const rows = (list) => (
+    <ul>{list.map(({ w, e }) => <li key={w.word}><button onClick={() => onOpen(w.word)}><b>{w.word}</b><span>{times(e.uses)}</span></button></li>)}</ul>
+  );
+  return (
+    <main className="page mine">
+      <button className="back" onClick={onBack}><Icon d={['m15 6-6 6 6 6']} />Words</button>
+      <h1>My words</h1>
+      <button className="daily" onClick={onDaily}><span>Daily word</span><b>{daily ? `${clock(daily.minute).time} ${clock(daily.minute).half}` : 'Off'}</b></button>
+      {!all.length && <p className="empty">Save a word, or tap “I used it today”, and it will show up here.</p>}
+      {!!due.length && <h2>Try using these today</h2>}
+      {due.map(({ w, e }) => {
+        const { bg, ink } = colours(w);
+        return (
+          <div className="due" key={w.word} style={{ '--bg': bg, '--ink': ink }}>
+            <button className="open" onClick={() => onOpen(w.word)}><b>{w.word}</b>{w.instead_of ? `Instead of “${w.instead_of}”` : w.meaning}</button>
+            <button className={usedToday(e) ? 'did' : 'did solid'} aria-pressed={usedToday(e)} onClick={() => toggleUsed(w.word)}>{usedToday(e) ? 'Used today' : 'I used it'}</button>
+          </div>
+        );
+      })}
+      {!!later.length && <><h2>Coming back in a few days</h2>{rows(later)}</>}
+      {!!known.length && <><h2>Already in your vocabulary</h2>{rows(known)}</>}
+      {!!all.length && <p className="note">Saved words come back every few days until you’ve used them three times.</p>}
+    </main>
+  );
+}
