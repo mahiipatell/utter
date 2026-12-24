@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { scale } from './lib/scale';
 
 // Draws each word so it looks like what it means. Distances are in em, so they scale with the word.
 const pick = (list, i) => list[i % list.length];
@@ -43,7 +44,7 @@ export default function WordArt({ word, effect }) {
       if (!el) return;
       el.style.fontSize = '100px';
       const room = el.parentElement.clientWidth;
-      const max = Math.min(104, window.innerHeight * 0.13);
+      const max = Math.min(104, (window.innerHeight / scale()) * 0.13);
       el.style.fontSize = `${Math.min(max, (room / el.offsetWidth) * (TILTED.includes(effect) ? 92 : 98))}px`;
     };
     fit();

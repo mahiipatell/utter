@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import WordArt from './WordArt';
 import { APK } from './lib/config';
 import { clock, installed, keepScheduled, native, needsHomeScreen, turnOff, turnOn } from './lib/daily';
+import { scale } from './lib/scale';
 import { prepare, speak } from './lib/speak';
 import { getStore, GOAL, isDue, setStore, toggleSaved, toggleUsed, usedToday, useStore } from './lib/store';
 import { colours, findWord, refreshWords, wordFor, words } from './lib/words';
@@ -109,7 +110,7 @@ function Deck({ section, index, onIndex, onSection, onMine }) {
       e.currentTarget.setPointerCapture(e.pointerId);
       for (const el of [prev.current, cur.current]) el.style.transition = 'none';
     }
-    place(dy);
+    place(dy / scale());
   };
   const up = (e) => {
     const d = drag.current;

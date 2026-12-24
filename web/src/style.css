@@ -72,3 +72,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mine li button { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
 .mine li b { font-size: 21px; font-weight: 600; }
 .note { margin-top: auto; padding-top: 28px; font-size: 15px; line-height: 1.4; }
+
+/* On a computer the whole app is drawn at 75%. The same rule is in lib/scale.js. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  #root { zoom: .75; }
+  .old { font-size: 30px; }
+  .meaning { font-size: 24px; }
+  .example { font-size: 18px; }
+  .origin { font-size: 16px; }
+}
