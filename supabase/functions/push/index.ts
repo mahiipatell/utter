@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
       JSON.stringify({ title: "You’re all set", body: `Your word will arrive every day at ${time}.`, url: "/" }), { TTL: 600 });
   } catch (e) {
     console.error("welcome failed", (e as { statusCode?: number }).statusCode);
+    await db.from("subscriptions").delete().eq("endpoint", endpoint);
     return reply({ error: "Your phone refused the notification" }, 502);
   }
   return reply({ ok: true, startsTomorrow: passed });

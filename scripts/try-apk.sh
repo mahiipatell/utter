@@ -30,8 +30,19 @@ echo "alarms: $(adb shell dumpsys alarm | grep -c 'work.mahipatel.utter')"
 adb shell dumpsys alarm | grep -q 'work.mahipatel.utter'
 tap "Hear "
 adb shell dumpsys media.audio_flinger | grep -iE "active tracks|Tracks of" | head -5 || true
-adb shell input swipe 500 1500 500 500 200; sleep 2
+adb shell input swipe 540 1700 540 700 200; sleep 2
 adb exec-out screencap -p > shot-3.png
+# Jump to just before 9:00 tomorrow and wait for the word to arrive.
+adb root; sleep 3
+adb shell settings put global auto_time 0
+adb shell "date -s \"\$(date -d @\$((\$(date +%s) + 86400)) +%Y-%m-%d) 08:59:50\""
+sleep 25
+adb shell cmd statusbar expand-notifications; sleep 3
+adb exec-out screencap -p > shot-4.png
+adb shell dumpsys notification --noredact | grep -A40 'pkg=work.mahipatel.utter' | grep -E 'android.title|android.text' | head -4 | tee arrived.txt
+grep -q title arrived.txt
+tap "Today’s word is"
+adb exec-out screencap -p > shot-5.png
 adb shell pidof work.mahipatel.utter
 adb logcat -d | grep -iE "Capacitor/Console|LocalNotif|AndroidRuntime" | tail -20 || true
 if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then exit 1; fi
