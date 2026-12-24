@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-To add words, edit `scripts/words.txt`, run `python scripts/build-words.py`, run `supabase/seed.sql` on the database and push. GitHub records the new words by itself. To release a new APK, push a tag such as `v1.0.1`.
+To add words, edit `scripts/words.txt`, run `python scripts/build-words.py`, run `supabase/seed.sql` on the database and push. GitHub records the new words by itself. To release a new APK, change the number in `VERSION` and push.
 
 ## Architecture
 

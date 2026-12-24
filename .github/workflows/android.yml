@@ -1,6 +1,6 @@
 name: Build the Android app
 on:
-  push: { tags: ['v*'] }
+  push: { branches: [main], paths: [VERSION] }
 permissions: { contents: write }
 jobs:
   apk:
@@ -16,7 +16,7 @@ jobs:
       - working-directory: web/android
         env:
           VERSION_CODE: ${{ github.run_number }}
-        run: VERSION_NAME="${GITHUB_REF_NAME#v}" ./gradlew assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/utter.apk"
+        run: VERSION_NAME="$(cat ../../VERSION)" ./gradlew assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/utter.apk"
       - name: Open it on a test phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -25,9 +25,11 @@ jobs:
           arch: x86_64
           script: bash scripts/try-apk.sh
       - name: Publish the APK
-        if: ${{ !contains(github.ref_name, 'test') }}
+        if: ${{ hashFiles('.test-build') == '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" utter.apk --title "Utter ${GITHUB_REF_NAME#v}" --notes "Download utter.apk on your Android phone and open it to install."
+        run: |
+          v=$(cat VERSION)
+          gh release create "v$v" utter.apk --target "$GITHUB_SHA" --title "Utter $v" --notes "Download utter.apk on your Android phone and open it to install."
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: test-phone, path: 'shot-*.png' }
