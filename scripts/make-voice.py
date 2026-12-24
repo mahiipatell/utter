@@ -2,6 +2,7 @@
 import json, pathlib, subprocess
 import numpy as np, soundfile as sf
 from kokoro import KPipeline
+from respell import respell
 
 root = pathlib.Path(__file__).parent.parent
 out = root / 'web/public/audio'
@@ -24,9 +25,14 @@ def middle(result):
     return sound[pause(one):pause(result.phonemes.index(';', one + 1))]
 
 
-log = []
-for w in json.loads((root / 'web/src/words.json').read_text(encoding='utf-8')):
+FILE = root / 'web/src/words.json'
+LOG = root / 'scripts/sounds-used.tsv'
+log = {line.split('\t')[0]: line for line in LOG.read_text(encoding='utf-8').splitlines()}
+words = json.loads(FILE.read_text(encoding='utf-8'))
+for w in words:
     word = w['word']
+    if word in log and (out / f'{word}.mp3').exists() and (word not in fixes or f'\t{fixes[word]}' in log[word]):
+        continue  # already recorded
     once = f'[{word}](/{fixes[word]}/)' if word in fixes else word
     parts = list(voice(f'{once}; {once}; {once}.', voice='bf_emma', speed=0.85))
     assert len(parts) == 1 and parts[0].phonemes.count(';') == 2, (word, [p.phonemes for p in parts])
@@ -36,5 +42,9 @@ for w in json.loads((root / 'web/src/words.json').read_text(encoding='utf-8')):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/w.wav', '-af',
                     'afade=t=in:d=0.01,adelay=60,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5',
                     '-ar', '24000', '-b:a', '48k', str(out / f'{word}.mp3')], check=True)
-    log.append(f"{word}\t{w['say']}\t{parts[0].phonemes.split(';')[0]}")
-(root / 'scripts/sounds-used.tsv').write_text('\n'.join(log) + '\n', encoding='utf-8')
+    sounds = parts[0].phonemes.split(';')[0]
+    w['say'] = w['say'] or respell(sounds)
+    log[word] = f"{word}\t{w['say']}\t{sounds}"
+    print('recorded', log[word], flush=True)
+LOG.write_text('\n'.join(log[w['word']] for w in words) + '\n', encoding='utf-8')
+FILE.write_text('[\n' + ',\n'.join(json.dumps(w, ensure_ascii=False) for w in words) + '\n]\n', encoding='utf-8')

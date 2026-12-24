@@ -15,6 +15,7 @@ A word a day. **Everyday** gives you a better word for things you already say ("
 - Pastel colours for everyday words, loud colours for strange ones
 - Tap the speaker to hear any word
 - Save words and mark when you use them. They come back every few days until you have used them three times
+- New words never run out: the app finds more before you reach the end
 - Works offline once opened
 
 ## Tech stack
@@ -23,6 +24,7 @@ A word a day. **Everyday** gives you a better word for things you already say ("
 - **Android:** Capacitor, with notifications scheduled on the phone
 - **Backend:** Supabase (PostgreSQL, Edge Functions, a five-minute timer) and Web Push
 - **Voice:** recordings made with Kokoro, an open-source voice
+- **New words:** Gemma, an open-source AI model, running inside GitHub Actions
 - **Hosting and builds:** Vercel and GitHub Actions
 
 ## Setup
@@ -33,12 +35,13 @@ npm install
 npm run dev
 ```
 
-To add words, edit `scripts/words.txt`, run `python scripts/build-words.py`, run `supabase/seed.sql` on the database and push. GitHub records the new words by itself. To release a new APK, change the number in `VERSION` and push.
+New words add themselves (see below). To fix a word, edit it in `web/src/words.json` and push. To release a new APK, change the number in `VERSION` and push.
 
 ## Architecture
 
 - **iPhone and web:** the browser gives the app a push address, which the `push` function stores with the chosen time. Every five minutes the database checks whose time it is and wakes `send-daily`, which sends the word.
 - **Android app:** the phone schedules the next 60 days itself, so it needs no internet.
+- **New words:** every three hours a GitHub job checks how far the keenest reader has gone. If the list is less than 150 words ahead, it takes unused real words from a frequency list, looks them up in Wiktionary, lets the AI write simple cards, checks them, records the voice and adds them. The database copies them every hour. Meanings are informed by [Wiktionary](https://en.wiktionary.org) (CC BY-SA).
 - Everyone gets the same word on the same day. The app and the server work it out from the date.
 - Saved words stay on your device. There are no accounts.
 
@@ -56,7 +59,7 @@ To add words, edit `scripts/words.txt`, run `python scripts/build-words.py`, run
 ```
 web/        the app, and web/android for the Android project
 supabase/   database tables, timer and server functions
-scripts/    the word list and the tools that build and record it
+scripts/    the tools that find and record words
 .github/    jobs that record the words and build the APK
 ```
 

@@ -2,3 +2,4 @@
 export const API = 'https://zigfpyyrdurvfyggcrsn.supabase.co';
 export const KEY = 'sb_publishable_eCZtETTDNSkjM92pMZ4HNw_wmK5c4kl';
 export const APK = 'https://github.com/mahiipatell/utter/releases/latest/download/utter.apk';
+export const SITE = 'https://utter-words.vercel.app';

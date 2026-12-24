@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { API, KEY } from './config';
 import { getStore, setStore } from './store';
-import { dayNumber, wordFor } from './words';
+import { dayNumber, refreshWords, wordFor, words } from './words';
 
 export const native = Capacitor.isNativePlatform();
 export const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -52,6 +52,7 @@ async function scheduleOnPhone({ minute, section }, ask) {
   if (display !== 'granted' && ask) ({ display } = await LocalNotifications.requestPermissions());
   if (display !== 'granted') { if (ask) throw new Error(BLOCKED); return; }
   await LocalNotifications.createChannel({ id: 'daily', name: 'Daily word', importance: 4 });
+  await refreshWords();
   await clearPhone();
   const today = dayNumber();
   const notifications = [];
@@ -60,6 +61,7 @@ async function scheduleOnPhone({ minute, section }, ask) {
     at.setDate(at.getDate() + i);
     at.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
     if (at <= new Date()) continue;
+    if (today + i >= words(section).length && notifications.length) break; // the rest follow when newer words arrive
     const w = wordFor(section, today + i);
     notifications.push({ id: 1000 + i, channelId: 'daily', ...message(w), schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_utter', iconColor: '#2B3FF2', extra: { word: w.word } });
   }

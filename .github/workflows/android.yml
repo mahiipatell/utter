@@ -34,9 +34,3 @@ jobs:
         run: |
           v=$(cat VERSION)
           gh release create "v$v" utter.apk --target "$GITHUB_SHA" --title "Utter $v" --notes "Download utter.apk on your Android phone and open it to install."
-      - name: Keep pictures from the test phone
-        if: always()
-        run: |
-          mkdir /tmp/phone && cp shot-*.png ui.xml phone-log.txt /tmp/phone/ || true
-          cd /tmp/phone && git init -qb test-phone && git add . && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Test phone pictures"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" test-phone

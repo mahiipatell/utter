@@ -5,7 +5,7 @@ import { clock, installed, keepScheduled, native, needsHomeScreen, turnOff, turn
 import { SCALE } from './lib/scale';
 import { prepare, speak } from './lib/speak';
 import { getStore, GOAL, isDue, setStore, toggleSaved, toggleUsed, usedToday, useStore } from './lib/store';
-import { colours, findWord, refreshWords, wordFor, words } from './lib/words';
+import { colours, findWord, reached, refreshWords, useWords, wordFor, words } from './lib/words';
 
 const Icon = ({ d, size = 20 }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -24,11 +24,13 @@ function paint(bg, darkText) {
 const isLight = (hex) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140; };
 
 export default function App() {
+  useWords();
   const [screen, setScreen] = useState(getStore().welcomed ? 'words' : 'setup');
   const [section, setSection] = useState('everyday');
   const [at, setAt] = useState(() => ({ everyday: wordFor('everyday').position, strange: wordFor('strange').position }));
 
-  const openWord = (name) => {
+  const openWord = async (name) => {
+    if (name && !findWord(name)) await refreshWords();
     const w = findWord(name);
     if (!w) return;
     setSection(w.section);
@@ -78,6 +80,7 @@ function Deck({ section, index, onIndex, onSection, onMine }) {
     const { bg } = colours(word);
     paint(bg, isLight(bg));
     around.forEach((w) => prepare(w.word));
+    reached(section, index);
   }, [index]);
 
   // The top card slides away to show the next one, or the last one slides back over it.

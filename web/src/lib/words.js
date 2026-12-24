@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import bundled from '../words.json';
 import { API, KEY } from './config';
 
@@ -13,24 +14,54 @@ const FUNKY = [
 ];
 
 const CACHE = 'utter-words';
-let lists;
+const WEEK = 7 * 864e5;
+const lists = { everyday: [], strange: [] };
+const listeners = new Set();
+let version = 0;
 const load = (rows) => {
-  const pick = (s) => rows.filter((w) => w.section === s).sort((a, b) => a.position - b.position);
-  lists = { everyday: pick('everyday'), strange: pick('strange') };
+  for (const w of rows) lists[w.section][w.position] = w;
+  version++;
+  listeners.forEach((l) => l());
 };
 load(bundled);
+let checked = 0;
 try {
   const saved = JSON.parse(localStorage.getItem(CACHE));
-  if (saved?.length >= bundled.length) load(saved);
+  const whole = (s) => { const own = saved.rows.filter((w) => w.section === s); return own.length >= lists[s].length && own.every((w) => w.position < own.length); };
+  if (whole('everyday') && whole('strange')) { load(saved.rows); checked = saved.checked; }
 } catch { /* the bundled list is fine */ }
+// Screens that show words redraw when new ones arrive.
+export const useWords = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => version);
 
-// New words added to the database show up the next time the app opens.
-export async function refreshWords() {
-  try {
-    const res = await fetch(`${API}/rest/v1/words?select=*`, { headers: { apikey: KEY } });
-    const rows = await res.json();
-    if (res.ok && rows.length >= bundled.length) localStorage.setItem(CACHE, JSON.stringify(rows));
-  } catch { /* offline */ }
+// Asks the database for words we don't have yet. Once a week it reads the whole list again, to pick up corrections.
+let busy;
+export function refreshWords() {
+  busy ??= (async () => {
+    const all = Date.now() - checked > WEEK;
+    const found = [];
+    for (const section of ['everyday', 'strange']) {
+      for (let from = all ? 0 : lists[section].length, rows; ; from += rows.length) {
+        const res = await fetch(`${API}/rest/v1/words?select=*&section=eq.${section}&position=gte.${from}&order=position&limit=1000`, { headers: { apikey: KEY } });
+        if (!res.ok) throw new Error('No answer');
+        rows = (await res.json()).filter((w, i) => w.position === from + i);
+        found.push(...rows);
+        if (rows.length < 1000) break;
+      }
+    }
+    if (all) checked = Date.now();
+    if (found.length) load(found);
+    localStorage.setItem(CACHE, JSON.stringify({ checked, rows: [...lists.everyday, ...lists.strange] }));
+  })().catch(() => { /* offline: the words we have still work */ }).finally(() => { busy = null; });
+  return busy;
+}
+
+// Tells the server how far you have gone, so it can find more words before you reach the end.
+const told = {};
+export function reached(section, position) {
+  if (position < (told[section] ?? 0) + 5) return;
+  told[section] = position;
+  fetch(`${API}/rest/v1/rpc/reached`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_section: section, p_position: position }) }).catch(() => {});
+  if (lists[section].length - position < 60) refreshWords();
 }
 
 export const words = (section) => lists[section];
@@ -42,5 +73,6 @@ export const colours = (w) => {
 export const findWord = (name) => [...lists.everyday, ...lists.strange].find((w) => w.word === name);
 
 // The same sum runs on the server, so everyone gets the same word on the same day.
-export const dayNumber = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
-export const wordFor = (section, day = dayNumber()) => lists[section][day % lists[section].length];
+// Day 0 is 17 December 2026, and every day takes the next word on the list.
+export const dayNumber = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 17)) / 864e5);
+export const wordFor = (section, day = dayNumber()) => lists[section][Math.max(0, day) % lists[section].length];
