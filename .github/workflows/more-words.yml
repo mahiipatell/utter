@@ -29,8 +29,8 @@ jobs:
           MINUTES: ${{ github.event_name == 'push' && '12' || '45' }}
       - run: ollama stop gemma4:e4b
       - run: sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
-      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install kokoro==0.9.4 soundfile 'transformers<5'
-      - run: python scripts/make-voice.py
+      - run: for i in 1 2 3; do pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install kokoro==0.9.4 soundfile 'transformers<5' && exit 0; sleep 30; done; exit 1
+      - run: for i in 1 2 3 4 5; do python scripts/make-voice.py && exit 0; sleep 60; done; exit 1
       - run: |
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
