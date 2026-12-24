@@ -11,25 +11,27 @@ voice = KPipeline(lang_code='b')
 RATE = 24000
 
 
-def second(result):
-    """The voice makes a small noise when it starts, so each word is said twice and only the second is kept.
-    It reports how long every sound lasts (in 1/40 seconds), which tells us where the second word begins."""
-    sound, times = result.audio.numpy(), np.cumsum(result.pred_dur.numpy())
-    stop = result.phonemes.index(';')
-    begin, end = times[stop], times[stop + 2]  # the pause between the two words
+def middle(result):
+    """The voice makes small noises when it starts and stops, so each word is said three times and the middle one is kept.
+    It reports how long every sound lasts (in 1/40 seconds), which tells us where the pauses are."""
+    sound, times = result.audio.numpy(), np.cumsum(result.pred_dur.numpy()) / 40 * RATE
     step = RATE // 200
-    near = range(int((begin / 40 - 0.03) * RATE), int((end / 40 + 0.03) * RATE), step)
-    quietest = min(near, key=lambda i: (sound[i:i + step] ** 2).mean())
-    return sound[quietest:]
+
+    def pause(stop):
+        near = range(int(times[stop]), int(times[stop + 2]), step)
+        return min(near, key=lambda i: (sound[i:i + step] ** 2).mean())
+    one = result.phonemes.index(';')
+    return sound[pause(one):pause(result.phonemes.index(';', one + 1))]
 
 
 log = []
 for w in json.loads((root / 'web/src/words.json').read_text(encoding='utf-8')):
     word = w['word']
     once = f'[{word}](/{fixes[word]}/)' if word in fixes else word
-    parts = list(voice(f'{once}; {once}.', voice='bf_emma', speed=0.85))
-    assert len(parts) == 1 and parts[0].phonemes.count(';') == 1, (word, [p.phonemes for p in parts])
-    clip = second(parts[0])
+    parts = list(voice(f'{once}; {once}; {once}.', voice='bf_emma', speed=0.85))
+    assert len(parts) == 1 and parts[0].phonemes.count(';') == 2, (word, [p.phonemes for p in parts])
+    clip = middle(parts[0])
+    clip[-240:] *= np.linspace(1, 0, 240)
     sf.write('/tmp/w.wav', clip, RATE)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/w.wav', '-af',
                     'afade=t=in:d=0.01,adelay=60,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5',
