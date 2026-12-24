@@ -1,0 +1,14 @@
+name: Try words
+on: { push: { branches: [try-push] } }
+jobs:
+  t:
+    strategy: { fail-fast: false, matrix: { model: ['gemma3:12b', 'gemma4:e4b', 'qwen3:8b'] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q wordfreq && curl -fsSL https://ollama.com/install.sh | sh > /dev/null 2>&1; sleep 3; ollama pull ${{ matrix.model }} > /dev/null 2>&1 && ollama list
+      - run: python scripts/find-words.py --dry
+        env: { MODEL: '${{ matrix.model }}', EACH: '10', MINUTES: '9' }
