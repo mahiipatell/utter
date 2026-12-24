@@ -14,22 +14,24 @@ RATE = 24000
 def middle(sound):
     """The voice adds a small noise at the start and end, so each word is said three times and the middle one is kept."""
     step = RATE // 100
-    loud = [np.sqrt((sound[i:i + step] ** 2).mean()) > 0.006 for i in range(0, len(sound) - step, step)]
-    parts, start, quiet = [], None, 0
-    for i, on in enumerate(loud + [False] * 20):
-        if on:
-            start = i if start is None else start
-            quiet = 0
-        elif start is not None:
-            quiet += 1
-            if quiet == 14:  # 0.14 seconds of silence ends a word
-                parts.append((start, i - 13))
+    level = np.array([np.sqrt((sound[i:i + step] ** 2).mean()) for i in range(0, len(sound) - step, step)])
+    first, last = np.flatnonzero(level > level.max() * 0.1)[[0, -1]]
+    span = last - first
+    for share in (0.01, 0.02, 0.035, 0.05, 0.08):
+        gaps, start = [], None
+        for i in range(first, last + 1):
+            if level[i] < level.max() * share:
+                start = i if start is None else start
+            elif start is not None:
+                gaps.append((i - start, start, i))
                 start = None
-    parts = [p for p in parts if p[1] - p[0] > 15]
-    if len(parts) != 3:
-        return None
-    a, b = parts[1]
-    return sound[max(0, (a - 3) * step):(b + 4) * step]
+        # One pause about a third of the way through and one about two thirds.
+        one = max((g for g in gaps if 0.2 < (g[1] - first) / span < 0.45), default=(0,))
+        two = max((g for g in gaps if 0.5 < (g[1] - first) / span < 0.8), default=(0,))
+        if one[0] >= 8 and two[0] >= 8:
+            return sound[max(0, (one[2] - 3) * step):(two[1] + 3) * step]
+    print('no clear pauses', len(level), ' '.join(f'{x / level.max():.2f}' for x in level[::4]), flush=True)
+    return None
 
 
 log = []
