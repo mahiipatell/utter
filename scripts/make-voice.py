@@ -15,7 +15,7 @@ def second(result):
     """The voice makes a small noise when it starts, so each word is said twice and only the second is kept.
     It reports how long every sound lasts (in 1/40 seconds), which tells us where the second word begins."""
     sound, times = result.audio.numpy(), np.cumsum(result.pred_dur.numpy())
-    stop = result.phonemes.index('.')
+    stop = result.phonemes.index(';')
     begin, end = times[stop], times[stop + 2]  # the pause between the two words
     step = RATE // 200
     near = range(int((begin / 40 - 0.03) * RATE), int((end / 40 + 0.03) * RATE), step)
@@ -26,13 +26,13 @@ def second(result):
 log = []
 for w in json.loads((root / 'web/src/words.json').read_text(encoding='utf-8')):
     word = w['word']
-    once = f'[{word}](/{fixes[word]}/).' if word in fixes else f'{word}.'
-    parts = list(voice(f'{once} {once}', voice='bf_emma', speed=0.85))
-    assert len(parts) == 1 and parts[0].phonemes.count('.') == 2, (word, [p.phonemes for p in parts])
+    once = f'[{word}](/{fixes[word]}/)' if word in fixes else word
+    parts = list(voice(f'{once}; {once}.', voice='bf_emma', speed=0.85))
+    assert len(parts) == 1 and parts[0].phonemes.count(';') == 1, (word, [p.phonemes for p in parts])
     clip = second(parts[0])
     sf.write('/tmp/w.wav', clip, RATE)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/w.wav', '-af',
                     'afade=t=in:d=0.01,adelay=60,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5',
                     '-ar', '24000', '-b:a', '48k', str(out / f'{word}.mp3')], check=True)
-    log.append(f"{word}\t{w['say']}\t{parts[0].phonemes.split('.')[0]}")
+    log.append(f"{word}\t{w['say']}\t{parts[0].phonemes.split(';')[0]}")
 (root / 'scripts/sounds-used.tsv').write_text('\n'.join(log) + '\n', encoding='utf-8')
