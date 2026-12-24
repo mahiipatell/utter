@@ -138,7 +138,7 @@ def problem(section, word, c, phrases):
         return 'rude'
     if not 5 <= len(c['meaning']) <= 85 or word[:max(4, len(word) - 3)] in c['meaning'].lower():
         return 'meaning'
-    if not simple(c['meaning'], 3.4):
+    if not simple(c['meaning'], 3.4 if section == 'everyday' else 3.0):
         return 'meaning is not simple'
     if word not in re.findall(r'[a-z]+', c['example'].lower()) or not 15 <= len(c['example']) <= 100:
         return 'example'
@@ -165,8 +165,8 @@ def agrees(section, word, info, c):
         claim += f'We say it can replace: "{c["instead_of"]}"\nThe same example with the basic phrase: {re.sub(word, c["instead_of"], c["example"], flags=re.I)}\n'
     a = ask('You are a strict English teacher checking a card before students see it.\n' + claim
             + 'Answer true or false. meaning_correct: our meaning matches the dictionary. example_natural: the example is natural, correct English and uses the word with that meaning.'
-            + (' swap_works: a native speaker really says the basic phrase, it means nearly the same, and the example is still correct English and natural with it.' if section == 'everyday' else ' memorable: the word itself is funny, beautiful or surprising, and a student would enjoy telling a friend about it.'),
-            obj(meaning_correct=YES, example_natural=YES, **{'swap_works' if section == 'everyday' else 'memorable': YES}))
+            + (' swap_works: a native speaker really says the basic phrase, it means nearly the same, and the example is still correct English and natural with it.' if section == 'everyday' else ''),
+            obj(meaning_correct=YES, example_natural=YES, **({'swap_works': YES} if section == 'everyday' else {})))
     return bool(a) and all(a.values())
 
 
