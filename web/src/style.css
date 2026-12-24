@@ -1,4 +1,6 @@
-:root { --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); }
+/* The whole app is drawn at 75% (also set in lib/scale.js). The space for the notch must not shrink with it. */
+:root { --top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) / .75); --bottom: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) / .75); }
+#root { zoom: .75; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
 body { margin: 0; font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif; color: #1F2430; -webkit-text-size-adjust: 100%; }
@@ -20,7 +22,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .text { min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .word { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .today { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
-.old { font-size: clamp(22px, 3.6vh, 30px); }
+.old { font-size: clamp(22px, 4.8vh, 30px); }
 .old s { text-decoration-thickness: 3px; }
 .word h1 { width: 100%; line-height: 1.12; font-weight: 700; }
 .art { display: inline-flex; align-items: baseline; letter-spacing: -0.03em; white-space: nowrap; }
@@ -28,15 +30,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .say { display: flex; text-align: left; align-items: center; gap: 12px; margin-top: 10px; font-size: 18px; font-weight: 500; }
 .say i { flex: none; width: 48px; height: 48px; border: 2px solid; border-radius: 50%; display: grid; place-items: center; }
 .say:active i { background: var(--ink); color: var(--bg); }
-.meaning { margin-top: 18px; font-size: clamp(20px, 2.9vh, 24px); line-height: 1.25; font-weight: 600; }
-.example { margin-top: 12px; font-size: clamp(16px, 2.2vh, 18px); line-height: 1.45; }
-.origin { margin-top: 12px; font-size: clamp(14px, 1.9vh, 16px); line-height: 1.45; }
+.meaning { margin-top: 18px; font-size: clamp(20px, 3.9vh, 24px); line-height: 1.25; font-weight: 600; }
+.example { margin-top: 12px; font-size: clamp(16px, 2.9vh, 18px); line-height: 1.45; }
+.origin { margin-top: 12px; font-size: clamp(14px, 2.5vh, 16px); line-height: 1.45; }
 .actions { display: flex; gap: 12px; padding-bottom: 18px; }
 .actions button { min-height: 56px; width: 104px; border: 2px solid; border-radius: 14px; font-size: 18px; font-weight: 600; }
 .actions button:first-child { flex: 1; }
 .card .solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .card .next { max-width: none; min-height: 72px; padding-bottom: var(--bottom); height: calc(72px + var(--bottom)); flex: none; border-radius: 28px 28px 0 0; background: var(--next-bg); color: var(--next-ink); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 500; }
-@media (max-height: 620px) { .card .next { min-height: 52px; height: calc(52px + var(--bottom)); } .actions button { min-height: 48px; } .actions { padding-bottom: 12px; } .example { margin-top: 8px; } .meaning { margin-top: 10px; } }
+@media (max-height: 465px) { .card .next { min-height: 52px; height: calc(52px + var(--bottom)); } .actions button { min-height: 48px; } .actions { padding-bottom: 12px; } .example { margin-top: 8px; } .meaning { margin-top: 10px; } }
 
 /* Setup and My words */
 .page { min-height: 100%; background: #F2F2F2; max-width: 560px; margin-inline: auto; padding: calc(24px + var(--top)) 24px calc(24px + var(--bottom)); display: flex; flex-direction: column; }
@@ -72,12 +74,3 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mine li button { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
 .mine li b { font-size: 21px; font-weight: 600; }
 .note { margin-top: auto; padding-top: 28px; font-size: 15px; line-height: 1.4; }
-
-/* On a computer the whole app is drawn at 75%. The same rule is in lib/scale.js. */
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  #root { zoom: .75; }
-  .old { font-size: 30px; }
-  .meaning { font-size: 24px; }
-  .example { font-size: 18px; }
-  .origin { font-size: 16px; }
-}
