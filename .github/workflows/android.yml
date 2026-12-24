@@ -1,6 +1,6 @@
 name: Build the Android app
 on:
-  push: { branches: [main], paths: [VERSION, .test-build] }
+  push: { branches: [main], paths: [VERSION] }
 permissions: { contents: write }
 jobs:
   apk:
@@ -30,7 +30,6 @@ jobs:
           profile: pixel_6
           script: bash scripts/try-apk.sh
       - name: Publish the APK
-        if: ${{ hashFiles('.test-build') == '' }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           v=$(cat VERSION)

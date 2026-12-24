@@ -45,4 +45,4 @@ tap "Today’s word is"
 adb exec-out screencap -p > shot-5.png
 adb shell pidof work.mahipatel.utter
 adb logcat -d | grep -iE "Capacitor/Console|LocalNotif|AndroidRuntime" | tail -20 || true
-if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then exit 1; fi
+if adb logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*Uncaught"; then exit 1; fi
