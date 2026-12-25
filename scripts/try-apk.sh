@@ -24,6 +24,7 @@ P
 )
   adb shell input tap $xy; sleep 4
 }
+tap "Skip"
 tap "Send me a daily word"
 adb exec-out screencap -p > shot-2.png
 echo "alarms: $(adb shell dumpsys alarm | grep -c 'work.mahipatel.utter')"

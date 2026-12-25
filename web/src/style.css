@@ -90,7 +90,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .you header button { min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
 .you h1 { font-size: 44px; margin-top: 28px; }
 .you p { margin-top: 14px; font-size: 18px; line-height: 1.45; }
-.you input { margin-top: 32px; width: 100%; padding: 10px 0; border: 0; border-bottom: 3px solid; border-radius: 0; background: none; color: inherit; font: inherit; font-size: 34px; font-weight: 600; outline-offset: 6px; }
+.you input { margin-top: 32px; width: 100%; padding: 10px 0; border: 0; border-bottom: 3px solid; border-radius: 0; background: none; color: inherit; font: inherit; font-size: 34px; font-weight: 600; outline: none; }
+.you input:focus { border-bottom-width: 5px; padding-bottom: 8px; }
 .you input::placeholder { color: inherit; opacity: .7; }
 .choices { display: grid; gap: 12px; margin: 28px 0; }
 .choices.two { grid-template-columns: 1fr 1fr; }
