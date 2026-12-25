@@ -13,7 +13,7 @@ const FUNKY = [
   ['#7A2BF0', '#C8FF6B'], ['#FFD400', '#4A0A5C'], ['#D3123A', '#FFF3C4'], ['#1CC8E8', '#14123A'],
 ];
 
-const CACHE = 'utter-words';
+const CACHE = 'utter-words-2';
 const WEEK = 7 * 864e5;
 const lists = { everyday: [], strange: [] };
 const listeners = new Set();
@@ -58,7 +58,7 @@ export function refreshWords() {
 // Tells the server how far you have gone, so it can find more words before you reach the end.
 const told = {};
 export function reached(section, position) {
-  if (position < (told[section] ?? 0) + 5) return;
+  if (position < (told[section] ?? 0) + 5) return; // how many words you have seen
   told[section] = position;
   fetch(`${API}/rest/v1/rpc/reached`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_section: section, p_position: position }) }).catch(() => {});
   if (lists[section].length - position < 60) refreshWords();
@@ -72,7 +72,5 @@ export const colours = (w) => {
 };
 export const findWord = (name) => [...lists.everyday, ...lists.strange].find((w) => w.word === name);
 
-// The same sum runs on the server, so everyone gets the same word on the same day.
-// Day 0 is 17 December 2026, and every day takes the next word on the list.
+// Day 0 is 17 December 2026.
 export const dayNumber = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 17)) / 864e5);
-export const wordFor = (section, day = dayNumber()) => lists[section][Math.max(0, day) % lists[section].length];

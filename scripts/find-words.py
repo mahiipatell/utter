@@ -7,7 +7,7 @@
 """
 import html, json, os, pathlib, random, re, sys, time, urllib.error, urllib.parse, urllib.request
 from wordfreq import iter_wordlist, zipf_frequency
-from respell import respell
+from levels import level
 
 root = pathlib.Path(__file__).parent.parent
 FILE = root / 'web/src/words.json'
@@ -26,6 +26,8 @@ EFFECTS = {
     'fall': 'falling or throwing', 'rise': 'hopeful, warm or going up', 'slump': 'lazy, sad or tired', 'lean': 'fast or slanted',
     'spread': 'long, slow or wide', 'squeeze': 'tight or crowded', 'scatter': 'many small pieces',
 }
+TOPICS = {'feelings': 'emotions and moods', 'people': 'what people are like and how they treat each other', 'work': 'jobs, study and getting things done', 'daily': 'home, travel, money and routine',
+          'nature': 'weather, land, animals and plants', 'food': 'eating, cooking and taste', 'arts': 'music, films, books and beauty', 'fun': 'silly, playful words'}
 RUDE = re.compile(r'vulgar|offensive|derogatory|slur|ethnic|sexual|\bsex\b|penis|vagina|genital|buttock|intercourse|prostitut|racis|rape|suicid|drug|narcotic|nazi|excrement|feces|faeces|semen|masturbat|erotic|porn|incest|genocid|nudity|naked', re.I)
 FORM = re.compile(r'^(plural|singular|past|present|simple past|comparative|superlative|alternative|obsolete|archaic|dated|misspelling|eye dialect|initialism|acronym|abbreviation|contraction|clipping|synonym|nonstandard|rare form|third-person|gerund|inflection|pronunciation spelling|informal form|\S+ (form|spelling) of)\b|\b(participle|spelling|form) of\b', re.I)
 
@@ -103,9 +105,9 @@ WANT = {
 }
 
 
-def shortlist(section, words):
+def shortlist(section, words, topic):
     lines = '\n'.join(f'- {w}: {i["meanings"][0]}' for w, i in words.items())
-    picked = ask(f'We run a vocabulary app. From this list choose only the words that are {WANT[section]} Be very picky. Most lists hold only two or three good ones, and choosing none is fine.\n\n{lines}', obj(chosen={'type': 'array', 'items': TEXT}))
+    picked = ask(f'We run a vocabulary app. From this list choose only the words that are {WANT[section]} We are short of words about {TOPICS[topic]}, so choose those first. Be very picky. Most lists hold only two or three good ones, and choosing none is fine.\n\n{lines}', obj(chosen={'type': 'array', 'items': TEXT}))
     return [w for w in dict.fromkeys(picked.get('chosen', [])) if w in words]
 
 
@@ -114,8 +116,9 @@ def card(section, word, info):
     base = f'You write cards for a vocabulary app. Use simple words that a beginner in English knows. British spelling.\n\nWord: {word}\nDictionary meanings:\n{meanings}\n'
     rules = (f'\nWrite JSON with:\n- meaning: the most common meaning, at most 10 simple words, no full stop, without using "{word}" itself\n'
              f'- example: one natural sentence of 6 to 14 words that someone might say to a friend, using exactly "{word}"\n'
-             f'- effect: how the word should look: ' + '; '.join(f'{k} = {v}' for k, v in EFFECTS.items()) + '\n')
-    fields = dict(meaning=TEXT, example=TEXT, effect={'type': 'string', 'enum': list(EFFECTS)})
+             f'- effect: how the word should look: ' + '; '.join(f'{k} = {v}' for k, v in EFFECTS.items()) + '\n'
+             + '- topics: the one or two that fit best: ' + '; '.join(f'{k} = {v}' for k, v in TOPICS.items()) + '\n')
+    fields = dict(meaning=TEXT, example=TEXT, effect={'type': 'string', 'enum': list(EFFECTS)}, topics={'type': 'array', 'items': {'type': 'string', 'enum': list(TOPICS)}, 'minItems': 1, 'maxItems': 2})
     if section == 'everyday':
         sample = ('- instead_of: the basic phrase of 1 to 4 very common words that people say when they do not know this word. It must mean the same, be the same kind of word and fit in the same place in a sentence. '
                   'Examples: drained = "very tired", stroll = "walk slowly", improve = "make better", rarely = "not often"\n')
@@ -123,7 +126,7 @@ def card(section, word, info):
     else:
         c = ask(base + f'Word history from the dictionary: {info["history"] or "none"}\n' + rules
                 + '- origin: one short sentence of at most 14 words on where the word comes from, using only the history above, in plain English with no codes or brackets. Write "" if the history is missing or unclear\n', obj(origin=TEXT, **fields))
-    return {k: re.sub(r'\s+', ' ', str(v)).strip().strip('"“”') for k, v in c.items()}
+    return {k: v if k == 'topics' else re.sub(r'\s+', ' ', str(v)).strip().strip('"“”') for k, v in c.items()}
 
 
 def simple(text, level, skip=''):
@@ -134,7 +137,7 @@ def problem(section, word, c, phrases):
     """The checks a program can do. Returns what is wrong, or None."""
     if not all(c.get(k) for k in ('meaning', 'example', 'effect')) or c['effect'] not in EFFECTS:
         return 'incomplete'
-    if RUDE.search(' '.join(c.values())):
+    if RUDE.search(' '.join(v for v in c.values() if isinstance(v, str))):
         return 'rude'
     if not 5 <= len(c['meaning']) <= 85 or word[:max(4, len(word) - 3)] in c['meaning'].lower():
         return 'meaning'
@@ -197,7 +200,9 @@ def main():
                     batch[w] = info
                 else:
                     skipped.append(w)
-            picked = shortlist(section, batch)
+            # Ask for the topic with the fewest words, so every interest has enough.
+            count = {t: sum(t in w.get('topics', []) for w in words if w['section'] == section) for t in TOPICS}
+            picked = shortlist(section, batch, min(random.sample(list(count), 3), key=count.get))
             skipped += [w for w in batch if w not in picked]
             for w in picked:
                 if new >= want or time.time() > end:
@@ -214,7 +219,8 @@ def main():
                 end_stop = lambda s: s if s[-1] in '.!?' else s + '.'
                 words.append(dict(word=w, section=section, position=have + new, instead_of=c['instead_of'].lower().rstrip('.') if section == 'everyday' else None,
                                   origin=end_stop(origin[0].upper() + origin[1:]) if origin else None, say='', meaning=c['meaning'][0].upper() + c['meaning'][1:].rstrip('.'),
-                                  example=end_stop(c['example'][0].upper() + c['example'][1:]).replace("'", '’'), effect=c['effect']))
+                                  example=end_stop(c['example'][0].upper() + c['example'][1:]).replace("'", '’'), effect=c['effect'],
+                                  level=level(w, section), topics=[t for t in dict.fromkeys(c.get('topics') or []) if t in TOPICS][:2]))
                 added.append(w)
                 new += 1
     print('added', len(added), 'skipped', len(skipped))

@@ -9,6 +9,9 @@ A word a day. **Everyday** gives you a better word for things you already say ("
 
 ## Features
 
+- Asks what you want, what you like and which words you know, then picks words for you
+- Gets harder when you tap “I know this”, and learns from the words you save and use
+- Free, with no account. Your answers stay on your phone
 - A daily notification at the time you choose
 - Swipe up for another word, swipe down to go back
 - Every word is drawn to look like its meaning: *drained* runs out of weight, *defenestrate* falls off its line
@@ -42,7 +45,7 @@ New words add themselves (see below). To fix a word, edit it in `web/src/words.j
 - **iPhone and web:** the browser gives the app a push address, which the `push` function stores with the chosen time. Every five minutes the database checks whose time it is and wakes `send-daily`, which sends the word.
 - **Android app:** the phone schedules the next 60 days itself, so it needs no internet.
 - **New words:** a GitHub job regularly checks how far the keenest reader has gone. If the list is less than 1,000 words ahead, it takes unused real words from a frequency list, looks them up in Wiktionary, lets the AI write simple cards, checks them, records the voice and adds them. The database copies them every hour. Meanings are informed by [Wiktionary](https://en.wiktionary.org) (CC BY-SA).
-- Everyone gets the same word on the same day. The app and the server work it out from the date.
+- **Picking words:** each word has a level and topics. The phone scores the words you have not seen against your answers and what you save or use. For web notifications it sends the server only the list of words it picked.
 - Saved words stay on your device. There are no accounts.
 
 ## API endpoints

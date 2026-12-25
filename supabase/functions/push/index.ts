@@ -45,6 +45,10 @@ Deno.serve(async (req) => {
     return reply({ ok: true });
   }
 
+  // The phone sends the words it has chosen for the next days. If it sends none, everyone's shared list is used.
+  const plan = Array.isArray(b.words) ? b.words.slice(0, 60).filter((w: unknown) => typeof w === "string" && /^[a-z]{2,20}$/.test(w)) : [];
+  const planDay = Number.isInteger(b.day) && b.day >= 0 && b.day < 100000 ? b.day : 0;
+
   const { p256dh, auth } = b.subscription.keys ?? {};
   const minute = Number(b.minute);
   const okKeys = typeof p256dh === "string" && typeof auth === "string" && p256dh.length < 200 && auth.length < 100;
@@ -60,11 +64,20 @@ Deno.serve(async (req) => {
 
   // If today's time has already gone, start tomorrow.
   const passed = Number(parts.hour) * 60 + Number(parts.minute) >= minute;
+  // A quiet call only refreshes the words. It must not change when the last one was sent.
+  if (b.quiet) {
+    const { data, error } = await db.from("subscriptions").update({ p256dh, auth, section: b.section, minute, tz: String(b.tz), plan, plan_day: planDay })
+      .eq("endpoint", endpoint).select("endpoint");
+    if (error) return reply({ error: "Could not save" }, 500);
+    if (data.length) return reply({ ok: true });
+  }
   const { error } = await db.from("subscriptions").upsert({
-    endpoint, p256dh, auth, section: b.section, minute, tz: String(b.tz),
+    endpoint, p256dh, auth, section: b.section, minute, tz: String(b.tz), plan, plan_day: planDay,
     last_sent: passed ? `${parts.year}-${parts.month}-${parts.day}` : null,
   });
   if (error) return reply({ error: "Could not save" }, 500);
+
+  if (b.quiet) return reply({ ok: true });
 
   const k = await vapid();
   webpush.setVapidDetails("https://github.com/mahiipatell/utter", k.publicKey, k.privateKey);

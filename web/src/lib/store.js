@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { dayNumber } from './words';
 
 const NAME = 'utter';
-let state = { words: {}, seen: { everyday: [], strange: [] }, daily: null, welcomed: false };
+let state = { words: {}, seen: { everyday: [], strange: [] }, daily: null, welcomed: false,
+  profile: null, likes: {}, known: [], queue: null, today: null };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(NAME)) }; } catch { /* first visit */ }
 const listeners = new Set();
 export const getStore = () => state;
@@ -42,13 +43,4 @@ export function isDue(e) {
 export function markSeen(section, position) {
   if (state.seen[section].includes(position)) return;
   setStore({ seen: { ...state.seen, [section]: [...state.seen[section], position] } });
-}
-export function nextUnseen(section, from, count) {
-  const seen = new Set(state.seen[section]);
-  for (let k = 1; k < count; k++) if (!seen.has((from + k) % count)) return (from + k) % count;
-  return (from + 1) % count; // everything has been seen, so start again
-}
-// Where to begin when the app opens: today's word, or the next new one if you have seen it.
-export function firstUnseen(section, today, count) {
-  return state.seen[section].includes(today) ? nextUnseen(section, today, count) : today;
 }

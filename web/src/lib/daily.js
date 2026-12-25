@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { API, KEY } from './config';
 import { getStore, setStore } from './store';
-import { dayNumber, refreshWords, wordFor, words } from './words';
+import { dayNumber, findWord, refreshWords } from './words';
+import { planDays } from './you';
 
 export const native = Capacitor.isNativePlatform();
 export const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -25,8 +26,10 @@ export function message(w) {
 const BLOCKED = 'Notifications are blocked. Allow them for Utter in your phone’s settings, then try again.';
 
 export async function turnOn(daily) {
-  if (native) await scheduleOnPhone(daily, true);
-  else await subscribe(daily);
+  await refreshWords();
+  const plan = planDays(daily.section, true);
+  if (native) await scheduleOnPhone(daily, plan, true);
+  else await subscribe(daily, plan, false);
   setStore({ daily, welcomed: true });
 }
 
@@ -37,7 +40,7 @@ export async function turnOff() {
     const sub = await reg?.pushManager?.getSubscription();
     if (sub) { await call({ off: true, subscription: sub.toJSON() }); await sub.unsubscribe(); }
   }
-  setStore({ daily: null });
+  setStore({ daily: null, queue: null });
 }
 
 // Android app: the phone keeps its own alarms, so this works with no internet.
@@ -46,38 +49,41 @@ async function clearPhone() {
   const { notifications } = await LocalNotifications.getPending();
   if (notifications.length) await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
 }
-async function scheduleOnPhone({ minute, section }, ask) {
+async function scheduleOnPhone({ minute }, plan, ask) {
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   let { display } = await LocalNotifications.checkPermissions();
   if (display !== 'granted' && ask) ({ display } = await LocalNotifications.requestPermissions());
   if (display !== 'granted') { if (ask) throw new Error(BLOCKED); return; }
   await LocalNotifications.createChannel({ id: 'daily', name: 'Daily word', importance: 4 });
-  await refreshWords();
   await clearPhone();
-  const today = dayNumber();
   const notifications = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < plan.length; i++) {
     const at = new Date();
     at.setDate(at.getDate() + i);
     at.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
     if (at <= new Date()) continue;
-    if (today + i >= words(section).length && notifications.length) break; // the rest follow when newer words arrive
-    const w = wordFor(section, today + i);
+    const w = findWord(plan[i]);
     notifications.push({ id: 1000 + i, channelId: 'daily', ...message(w), schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_utter', iconColor: '#2B3FF2', extra: { word: w.word } });
   }
   await LocalNotifications.schedule({ notifications });
 }
-// Tops the alarms back up to 60 days every time the app opens.
-export async function keepScheduled(onOpen) {
+export async function listen(onOpen) {
   if (!native) return;
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   LocalNotifications.addListener('localNotificationActionPerformed', (e) => onOpen(e.notification.extra?.word));
+}
+// Chooses fresh words for the days ahead. Runs when the app opens and when your answers change.
+export async function replan(again = false) {
   const { daily } = getStore();
-  if (daily) await scheduleOnPhone(daily, false);
+  if (!daily) return;
+  await refreshWords();
+  const plan = planDays(daily.section, again);
+  if (native) await scheduleOnPhone(daily, plan, false);
+  else if (Notification.permission === 'granted') await subscribe(daily, plan, true);
 }
 
 // Web app: our server sends the word through the browser's push service.
-async function subscribe({ minute, section }) {
+async function subscribe({ minute, section }, plan, quiet) {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('This browser can’t show notifications. Try Chrome or Safari on your phone.');
   if ((await Notification.requestPermission()) !== 'granted') throw new Error(BLOCKED);
   const reg = await navigator.serviceWorker.ready;
@@ -87,7 +93,7 @@ async function subscribe({ minute, section }) {
     const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/'));
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
   }
-  await call({ subscription: sub.toJSON(), minute, section, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  await call({ subscription: sub.toJSON(), minute, section, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, words: plan, day: dayNumber(), quiet });
 }
 async function call(body) {
   let res;
