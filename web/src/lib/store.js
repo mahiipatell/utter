@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { dayNumber } from './words';
 
 const NAME = 'utter';
-let state = { words: {}, daily: null, welcomed: false };
+let state = { words: {}, seen: { everyday: [], strange: [] }, daily: null, welcomed: false };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(NAME)) }; } catch { /* first visit */ }
 const listeners = new Set();
 export const getStore = () => state;
@@ -36,4 +36,19 @@ export function isDue(e) {
   if (usedToday(e)) return true;
   if (e.uses >= GOAL) return false;
   return e.last === null ? true : dayNumber() - e.last >= [1, 2, 4][e.uses];
+}
+
+// Words you have already looked at, by their place in the list. The app doesn't offer these again.
+export function markSeen(section, position) {
+  if (state.seen[section].includes(position)) return;
+  setStore({ seen: { ...state.seen, [section]: [...state.seen[section], position] } });
+}
+export function nextUnseen(section, from, count) {
+  const seen = new Set(state.seen[section]);
+  for (let k = 1; k < count; k++) if (!seen.has((from + k) % count)) return (from + k) % count;
+  return (from + 1) % count; // everything has been seen, so start again
+}
+// Where to begin when the app opens: today's word, or the next new one if you have seen it.
+export function firstUnseen(section, today, count) {
+  return state.seen[section].includes(today) ? nextUnseen(section, today, count) : today;
 }

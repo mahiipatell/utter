@@ -4,7 +4,7 @@ import { APK } from './lib/config';
 import { clock, installed, keepScheduled, native, needsHomeScreen, turnOff, turnOn } from './lib/daily';
 import { SCALE } from './lib/scale';
 import { prepare, speak } from './lib/speak';
-import { getStore, GOAL, isDue, setStore, toggleSaved, toggleUsed, usedToday, useStore } from './lib/store';
+import { firstUnseen, getStore, GOAL, isDue, markSeen, nextUnseen, setStore, toggleSaved, toggleUsed, usedToday, useStore } from './lib/store';
 import { colours, findWord, reached, refreshWords, useWords, wordFor, words } from './lib/words';
 
 const Icon = ({ d, size = 20 }) => (
@@ -27,14 +27,26 @@ export default function App() {
   useWords();
   const [screen, setScreen] = useState(getStore().welcomed ? 'words' : 'setup');
   const [section, setSection] = useState('everyday');
-  const [at, setAt] = useState(() => ({ everyday: wordFor('everyday').position, strange: wordFor('strange').position }));
+  // The words shown since the app opened, and which one is on screen. Swiping down walks back through them.
+  const [trail, setTrail] = useState(() => ({ everyday: { list: [begin('everyday')], i: 0 }, strange: { list: [begin('strange')], i: 0 } }));
+  const show = (s, position) => setTrail((t) => {
+    const { list, i } = t[s];
+    return list[i] === position ? t : { ...t, [s]: { list: [...list.slice(0, i + 1), position], i: i + 1 } };
+  });
+  const move = (s, dir, position) => setTrail((t) => {
+    const { list, i } = t[s];
+    if (list[i + dir] === position) return { ...t, [s]: { list, i: i + dir } };
+    return { ...t, [s]: dir > 0 ? { list: [...list.slice(0, i + 1), position], i: i + 1 } : { list: [position, ...list], i: 0 } };
+  });
+  const opened = useRef(0);
 
   const openWord = async (name) => {
+    if (name) opened.current = Date.now();
     if (name && !findWord(name)) await refreshWords();
     const w = findWord(name);
     if (!w) return;
     setSection(w.section);
-    setAt((a) => ({ ...a, [w.section]: w.position }));
+    show(w.section, w.position);
     setScreen('words');
   };
 
@@ -46,6 +58,19 @@ export default function App() {
     navigator.serviceWorker?.addEventListener('message', heard);
     keepScheduled(openWord).catch(() => {});
     return () => navigator.serviceWorker?.removeEventListener('message', heard);
+  }, []);
+
+  // Coming back to the app counts as opening it: show a new word, unless a notification is opening its own.
+  useEffect(() => {
+    let left = 0;
+    const change = () => {
+      if (document.hidden) { left = Date.now(); return; }
+      if (!left || Date.now() - left < 2000 || Date.now() - opened.current < 2000) return;
+      refreshWords();
+      for (const s of ['everyday', 'strange']) show(s, begin(s));
+    };
+    document.addEventListener('visibilitychange', change);
+    return () => document.removeEventListener('visibilitychange', change);
   }, []);
 
   useEffect(() => {
@@ -61,16 +86,22 @@ export default function App() {
 
   if (screen === 'setup') return <Setup onDone={(s) => { if (s) setSection(s); setScreen('words'); }} />;
   if (screen === 'mine') return <MyWords onBack={() => setScreen('words')} onOpen={openWord} onDaily={() => setScreen('setup')} />;
-  return <Deck key={section} section={section} index={at[section]} onIndex={(i) => setAt((a) => ({ ...a, [section]: i }))} onSection={setSection} onMine={() => setScreen('mine')} />;
+  return <Deck key={section} section={section} trail={trail[section]} onMove={(dir, position) => move(section, dir, position)} onSection={setSection} onMine={() => setScreen('mine')} />;
 }
 
-function Deck({ section, index, onIndex, onSection, onMine }) {
+// The word to start with: today's, or the next new one if you have already seen it.
+const begin = (section) => firstUnseen(section, wordFor(section).position, words(section).length);
+
+function Deck({ section, trail, onMove, onSection, onMine }) {
   const list = words(section);
   const n = list.length;
   const prev = useRef(null), cur = useRef(null);
   const drag = useRef(null), busy = useRef(false), lastWheel = useRef(0);
+  const index = trail.list[trail.i];
   const word = list[index];
-  const around = [list[(index - 1 + n) % n], word, list[(index + 1) % n]];
+  const before = trail.list[trail.i - 1] ?? (index - 1 + n) % n;
+  const after = trail.list[trail.i + 1] ?? nextUnseen(section, index, n);
+  const around = [list[before], word, list[after]];
 
   useLayoutEffect(() => {
     for (const el of [prev.current, cur.current]) el.style.transition = 'none';
@@ -81,6 +112,7 @@ function Deck({ section, index, onIndex, onSection, onMine }) {
     paint(bg, isLight(bg));
     around.forEach((w) => prepare(w.word));
     reached(section, index);
+    markSeen(section, index);
   }, [index]);
 
   // The top card slides away to show the next one, or the last one slides back over it.
@@ -96,7 +128,7 @@ function Deck({ section, index, onIndex, onSection, onMine }) {
     busy.current = true;
     if (dir > 0) cur.current.style.transform = 'translateY(-102%)';
     else prev.current.style.transform = 'none';
-    setTimeout(() => onIndex((index + dir + n) % n), ms);
+    setTimeout(() => onMove(dir, dir > 0 ? after : before), ms);
   };
 
   const down = (e) => {
@@ -138,7 +170,7 @@ function Deck({ section, index, onIndex, onSection, onMine }) {
     return () => removeEventListener('keydown', key);
   });
 
-  const card = (w, i) => <Card word={w} next={list[(w.position + 1) % n]} live={i === 1} onSection={onSection} onMine={onMine} onNext={() => settle(1)} />;
+  const card = (w, i) => <Card word={w} next={i === 1 ? around[2] : i === 0 ? word : list[nextUnseen(section, w.position, n)]} live={i === 1} onSection={onSection} onMine={onMine} onNext={() => settle(1)} />;
   return (
     <main className="deck" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
       <div className="slot" key={around[2].word}>{card(around[2], 2)}</div>
