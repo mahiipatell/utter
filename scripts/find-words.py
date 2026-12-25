@@ -15,7 +15,7 @@ SKIPPED = root / 'scripts/skipped.txt'
 MODEL = os.environ.get('MODEL', 'gemma4:e4b')
 EACH = int(os.environ.get('EACH', '20'))          # new words per section in one run
 MINUTES = int(os.environ.get('MINUTES', '45'))    # time limit per section
-AHEAD = 150                                       # always stay this many words ahead of the keenest reader
+AHEAD = 1000                                      # always stay this many words ahead of the keenest reader
 SITE = 'https://zigfpyyrdurvfyggcrsn.supabase.co/rest/v1/progress?select=section,needed'
 KEY = 'sb_publishable_eCZtETTDNSkjM92pMZ4HNw_wmK5c4kl'
 RANGE = {'everyday': (3.0, 4.2), 'strange': (0.9, 3.0)}  # how common the words are

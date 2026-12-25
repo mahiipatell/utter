@@ -41,7 +41,7 @@ New words add themselves (see below). To fix a word, edit it in `web/src/words.j
 
 - **iPhone and web:** the browser gives the app a push address, which the `push` function stores with the chosen time. Every five minutes the database checks whose time it is and wakes `send-daily`, which sends the word.
 - **Android app:** the phone schedules the next 60 days itself, so it needs no internet.
-- **New words:** every three hours a GitHub job checks how far the keenest reader has gone. If the list is less than 150 words ahead, it takes unused real words from a frequency list, looks them up in Wiktionary, lets the AI write simple cards, checks them, records the voice and adds them. The database copies them every hour. Meanings are informed by [Wiktionary](https://en.wiktionary.org) (CC BY-SA).
+- **New words:** a GitHub job regularly checks how far the keenest reader has gone. If the list is less than 1,000 words ahead, it takes unused real words from a frequency list, looks them up in Wiktionary, lets the AI write simple cards, checks them, records the voice and adds them. The database copies them every hour. Meanings are informed by [Wiktionary](https://en.wiktionary.org) (CC BY-SA).
 - Everyone gets the same word on the same day. The app and the server work it out from the date.
 - Saved words stay on your device. There are no accounts.
 
