@@ -24697,3 +24697,4 @@ lappy
 telethon
 dict
 moho
+xtal
